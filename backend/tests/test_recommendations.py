@@ -75,6 +75,13 @@ async def test_malformed_json_is_retried_once_then_fails_gracefully():
     assert recs == [] and status.status == "failed" and provider.calls == 2
 
 
+@pytest.mark.parametrize("response", [None, 42])
+async def test_non_text_response_is_retried_then_fails_gracefully(response):
+    provider = FakeProvider([response, response])
+    recs, status = await generate_recommendations(provider, EVIDENCE)
+    assert recs == [] and status.status == "failed" and provider.calls == 2
+
+
 async def test_malformed_then_valid_recovers():
     provider = FakeProvider(["garbage", json.dumps({"recommendations": [rec()]})])
     recs, status = await generate_recommendations(provider, EVIDENCE)

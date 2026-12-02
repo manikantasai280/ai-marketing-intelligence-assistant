@@ -2,7 +2,7 @@
 
 **Stack.** FastAPI + Pydantic (typed, validated JSON, free OpenAPI docs), HTTPX (async, mockable), BeautifulSoup (server-rendered HTML only: no Playwright because nothing in the brief needs it), Streamlit (fast dashboard that only calls the API), Groq (free tier, plain HTTPX behind a small provider interface).
 
-**Crawl policy.** *30 pages / depth 3*: enough to cover homepage, navigation and key product pages while keeping an audit to about a minute and being polite to the site. *BFS*: with a page/depth budget it covers the most important (shallowest) pages first; DFS would burn the budget on one deep branch. *Same hostname*: keeps the scope to "this site" and avoids crawling third parties; subdomains are excluded and documented. *robots.txt respected*: ethical and expected of a crawler; excluded URLs are reported as skipped, not as audited. 4xx robots = allow all (RFC 9309); if it can't be fetched we crawl and say so.
+**Crawl policy.** *30 pages / depth 3*: enough to cover homepage, navigation and key product pages while keeping an audit to about a minute and being polite to the site. *BFS*: with a page/depth budget it covers the most important (shallowest) pages first; DFS would burn the budget on one deep branch. *Same hostname*: keeps the scope to "this site" and avoids crawling third parties; subdomains are excluded and documented. *robots.txt respected*: ethical and expected of a crawler; excluded URLs are reported as skipped, not as audited. A 4xx robots response means unavailable and allows crawling; a 5xx or network failure means unreachable and requires complete disallow under RFC 9309.
 
 **Assumptions I made.**
 - A bare `example.com` means `https://example.com`.

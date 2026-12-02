@@ -39,7 +39,7 @@ class Settings:
     audit_timeout: float = 240.0
     user_agent: str = USER_AGENT
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     llm_timeout: float = 30.0
     storage_dir: Path = PROJECT_ROOT / "data" / "audits"
 
@@ -49,8 +49,9 @@ def get_settings() -> Settings:
         max_pages=_env_int("MAX_PAGES", 30),
         max_depth=_env_int("MAX_DEPTH", 3),
         concurrency=max(1, _env_int("CONCURRENCY", 5)),
+        max_link_checks=_env_int("MAX_LINK_CHECKS", 100),
         request_timeout=_env_float("REQUEST_TIMEOUT", 10.0),
         groq_api_key=os.getenv("GROQ_API_KEY") or None,
-        groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        groq_model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
         storage_dir=Path(os.getenv("AUDIT_STORAGE_DIR", PROJECT_ROOT / "data" / "audits")),
     )

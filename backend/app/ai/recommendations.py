@@ -30,6 +30,8 @@ PRIORITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 
 
 def _parse(raw: str) -> RecommendationSet:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("LLM response is empty or not text.")
     text = raw.strip()
     if text.startswith("```"):  # tolerate accidental markdown fences
         text = text.strip("`").removeprefix("json").strip()

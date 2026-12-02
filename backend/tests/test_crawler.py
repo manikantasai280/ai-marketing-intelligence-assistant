@@ -1,6 +1,7 @@
 import dataclasses
 
 import httpx
+import pytest
 
 from app.analyzers.broken_links import analyze_broken_links, build_link_issues
 from app.crawler.crawler import crawl_site
@@ -59,6 +60,25 @@ async def test_robots_txt_exclusions_are_skipped_not_audited(settings):
     assert "https://example.com/private/x" not in site_urls(client)
     assert [s.reason for s in crawl.skipped] == ["blocked_by_robots_txt"]
     assert all("private" not in p.url for p in crawl.ok_pages)
+
+
+@pytest.mark.parametrize("failure", ["server_error", "network_error"])
+async def test_robots_fetch_failures_disallow_crawling(settings, failure):
+    robots_response = (
+        (503, {"content-type": "text/plain"}, "unavailable")
+        if failure == "server_error"
+        else httpx.ConnectError("refused")
+    )
+    client = make_client({
+        HOME: html_page(links=["/private"]),
+        "https://example.com/robots.txt": robots_response,
+        "https://example.com/private": html_page(),
+    })
+    crawl = await crawl_site(HOME, client, settings)
+    assert crawl.ok_pages == []
+    assert [s.reason for s in crawl.skipped] == ["blocked_by_robots_txt"]
+    assert "all paths disallowed" in crawl.robots.note
+    assert "https://example.com/private" not in site_urls(client)
 
 
 async def test_start_url_redirecting_to_www_audits_the_new_host(settings):

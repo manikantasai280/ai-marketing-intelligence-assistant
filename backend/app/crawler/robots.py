@@ -25,15 +25,17 @@ class RobotsPolicy:
 async def load_robots(client: httpx.AsyncClient, start_url: str, settings: Settings) -> RobotsPolicy:
     """Fetch and parse /robots.txt of the start URL's origin.
 
-    Following RFC 9309: a 4xx answer means 'no rules' (everything allowed). If the file
-    cannot be retrieved (5xx / network error) we continue but say so in the report.
+    Following RFC 9309: a 4xx answer means 'unavailable' (crawling may proceed). A 5xx or
+    network error means 'unreachable', so crawlers must assume complete disallow.
     """
     parts = urlsplit(start_url)
     result = await fetch(client, f"{parts.scheme}://{parts.netloc}/robots.txt", settings)
     ua = settings.user_agent
     if result.error_kind or (result.status_code or 0) >= 500:
         reason = result.error_kind or f"HTTP {result.status_code}"
-        return RobotsPolicy(None, ua, f"robots.txt could not be retrieved ({reason}); crawled without robots rules.")
+        parser = RobotFileParser()
+        parser.parse(["User-agent: *", "Disallow: /"])
+        return RobotsPolicy(parser, ua, f"robots.txt could not be retrieved ({reason}); all paths disallowed.")
     if (result.status_code or 0) >= 400:
         return RobotsPolicy(None, ua, f"No robots.txt (HTTP {result.status_code}); all paths treated as allowed.")
     parser = RobotFileParser()

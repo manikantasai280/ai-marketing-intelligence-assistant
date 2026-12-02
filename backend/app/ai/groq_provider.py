@@ -8,6 +8,14 @@ from app.ai.base import LLMError, LLMRateLimitError
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
+def _error_detail(response: httpx.Response) -> str:
+    """Groq's own explanation (e.g. 'model not found'). It never contains our API key."""
+    try:
+        return str(response.json()["error"]["message"])[:200]
+    except (KeyError, TypeError, ValueError):
+        return "no details provided"
+
+
 class GroqProvider:
     name = "groq"
 
@@ -19,7 +27,7 @@ class GroqProvider:
             "model": self._model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0.2,
-            "max_tokens": 2500,
+            "max_tokens": 4096,  # reasoning models spend part of this on thinking
             "response_format": {"type": "json_object"},
         }
         try:
@@ -33,7 +41,7 @@ class GroqProvider:
         if response.status_code == 429:
             raise LLMRateLimitError("Groq rate limit reached.")
         if response.status_code >= 400:
-            raise LLMError(f"Groq returned HTTP {response.status_code}.")
+            raise LLMError(f"Groq returned HTTP {response.status_code}: {_error_detail(response)}")
         try:
             return response.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError, ValueError) as exc:

@@ -11,6 +11,9 @@ from bs4 import BeautifulSoup
 
 DEFAULT_PORTS = {"http": 80, "https": 443}
 TRACKING_PARAMS = {"gclid", "fbclid", "msclkid", "mc_cid", "mc_eid", "_ga", "yclid", "igshid"}
+# Infrastructure paths injected by CDNs (e.g. Cloudflare "/cdn-cgi/l/email-protection"). They answer 404
+# to bots by design, so reporting them as broken links would be a false positive.
+IGNORED_PATH_PREFIXES = ("/cdn-cgi/",)
 NON_HTML_EXTENSIONS = {
     ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".ico", ".zip", ".gz", ".rar",
     ".mp3", ".mp4", ".mov", ".avi", ".css", ".js", ".json", ".xml", ".txt", ".csv", ".doc",
@@ -80,6 +83,7 @@ def extract_internal_links(soup: BeautifulSoup, page_url: str, host: str) -> lis
         if not href:
             continue
         normalized = normalize_url(href, base=page_url)
-        if normalized and hostname_of(normalized) == host and normalized != page_url:
+        if normalized and hostname_of(normalized) == host and normalized != page_url \
+                and not urlsplit(normalized).path.startswith(IGNORED_PATH_PREFIXES):
             found.setdefault(normalized)
     return list(found)

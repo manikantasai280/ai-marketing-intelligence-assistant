@@ -35,6 +35,17 @@ class BrokenLLM:
         raise LLMError("provider down")
 
 
+class NullLLM:
+    name = "fake"
+
+    def __init__(self):
+        self.calls = 0
+
+    async def generate_json(self, system, user):
+        self.calls += 1
+        return None
+
+
 def build_app(settings, routes, provider=None):
     app = create_app()
     service = AuditService(settings, AuditStore(settings.storage_dir), provider, client_factory=lambda: make_client(routes))
@@ -100,6 +111,16 @@ async def test_llm_failure_preserves_deterministic_audit(settings):
     body = response.json()
     assert response.status_code == 200 and body["score"]["score"] is not None
     assert body["ai_status"]["status"] == "failed" and body["ai_recommendations"] == []
+
+
+async def test_null_llm_response_preserves_deterministic_audit(settings):
+    provider = NullLLM()
+    async with api(build_app(settings, SITE, provider)) as c:
+        response = await c.post("/api/audits", json={"url": HOME})
+    body = response.json()
+    assert response.status_code == 200 and body["score"]["score"] is not None
+    assert body["ai_status"]["status"] == "failed" and body["ai_recommendations"] == []
+    assert provider.calls == 2
 
 
 async def test_unreachable_site_returns_502_with_clear_message(settings):
