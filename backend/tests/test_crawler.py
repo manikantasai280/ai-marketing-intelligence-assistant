@@ -148,3 +148,23 @@ async def test_broken_link_penalty(settings):
     _, statuses, _ = await run_links({HOME: html_page(links=["/x", "/y"])}, settings)
     metric = analyze_broken_links(statuses)
     assert metric.score == 80 and metric.passed is False
+
+
+async def test_plain_paths_are_crawled_before_query_variants(settings):
+    routes = {HOME: html_page(links=["/search?c=1", "/search?c=2", "/about", "/pricing"])}
+    routes.update({u: html_page() for u in ["https://example.com/about", "https://example.com/pricing",
+                                            "https://example.com/search?c=1", "https://example.com/search?c=2"]})
+    crawl = await crawl_site(HOME, make_client(routes), dataclasses.replace(settings, max_pages=3))
+    assert [p.url for p in crawl.pages] == [HOME, "https://example.com/about", "https://example.com/pricing"]
+
+
+async def test_links_skipped_by_our_limit_do_not_cost_points_but_cap_score(settings):
+    routes = {HOME: html_page(links=[f"/f{i}.pdf" for i in range(5)])}
+    routes.update({f"https://example.com/f{i}.pdf": (200, {"content-type": "application/pdf"}, "") for i in range(5)})
+    client = make_client(routes)
+    limited = dataclasses.replace(settings, max_link_checks=2)
+    crawl = await crawl_site(HOME, client, limited)
+    statuses, extra = await check_internal_links(client, crawl, limited)
+    metric = analyze_broken_links(statuses)
+    assert extra == 2 and sum(not s.checked for s in statuses) == 3
+    assert metric.score == 90 and metric.passed is None  # no penalty per skipped link, but never a perfect score

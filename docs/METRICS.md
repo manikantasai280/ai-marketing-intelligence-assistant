@@ -15,7 +15,7 @@ Overall score = Title×0.20 + Broken links×0.25 + Headings×0.15 + Structured d
 ## 2. Broken internal links (mandatory)
 - **Why it matters:** broken links frustrate visitors, waste crawl budget and leak ranking value; on a product site they can mean lost sales.
 - **How measured:** every unique internal destination (same hostname) linked from a crawled page is checked. Pages already fetched by the crawler reuse that result; other destinations get a `HEAD` request, confirmed with `GET` if it fails. HTTP 4xx/5xx = **broken**. Timeouts, network errors, robots.txt-excluded or over-limit links = **unverified** (not healthy, not broken). External links are ignored.
-- **Score:** `100 - 10 × broken destinations - 3 × unverified destinations`, floor 0.
+- **Score:** `100 - 10 × broken destinations - 3 × unverified destinations`, floor 0. "Unverified" here means we tried and got a timeout/network error. Links that *we* chose not to check (disallowed by robots.txt, or beyond the 100-link check limit) cost no points, because that would punish the site for our limits, but they cap the score at 90 and prevent a "pass". Plain paths are checked before `?query` variants.
 - **Good / bad:** *pass* = zero broken links (and zero unverified, otherwise the result is "cannot confirm"). Each broken destination is reported with the page(s) it was found on.
 
 ## 3. Heading structure (custom)

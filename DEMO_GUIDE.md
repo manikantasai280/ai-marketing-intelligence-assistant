@@ -13,6 +13,6 @@ You record the video yourself. Target ≈ 4 minutes. Before recording: backend a
 | 2:45 | Recommendations tab | "The LLM receives only the audit evidence, returns validated JSON, and any URL it invents is removed. Each item has priority, evidence, action, benefit and effort." |
 | 3:15 | **Error handling:** enter `http://localhost` (blocked), then `ftp://x.com` (unsupported scheme) | "The URL is user input and the server fetches it, so SSRF protection rejects private addresses, and re-checks every redirect." |
 | 3:35 | Optional: stop the API key / show the sidebar note, or open `/docs` | "Without an API key everything still works; only the recommendations are marked unavailable." |
-| 3:50 | Show `DECISIONS.md` / run `pytest` | "126 offline tests. I didn't use LangGraph because the workflow is fixed and sequential. Known limits: no JavaScript rendering, DNS-rebinding not fully mitigated. Thanks!" |
+| 3:50 | Show `DECISIONS.md` / run `pytest` | "128 offline tests. I didn't use LangGraph because the workflow is fixed and sequential. Known limits: no JavaScript rendering, DNS-rebinding not fully mitigated. Thanks!" |
 
 Tips: keep the browser zoom at ~110%; don't scroll fast; mention one real finding from your site (e.g. a specific broken link or missing title) so it's clear the results are real.

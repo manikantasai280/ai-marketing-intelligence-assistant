@@ -10,7 +10,7 @@
 - If the start URL redirects to another host (apex to `www`), that host is the audited site.
 - "Internal" = exactly the same hostname.
 - Pages that fail to load do not count as analyzed, but they consume crawl budget.
-- Unreachable links are *unverified*, never healthy or broken; they cost 3 points.
+- Unreachable links are *unverified*, never healthy or broken; timeouts cost 3 points; links skipped by robots.txt or my check limit cost nothing but cap the score at 90. Within a crawl level, plain paths go before `?query` URLs so faceted pages don't eat the budget.
 - A metric that can't be evaluated gets 0 points and the score is flagged incomplete; a site with zero fetched pages gets an error, not a score.
 
 **Unclear in the brief, and how I resolved it.**

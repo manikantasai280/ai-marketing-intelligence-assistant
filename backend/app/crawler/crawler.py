@@ -138,6 +138,9 @@ async def crawl_site(start_url: str, client: httpx.AsyncClient, settings: Settin
                     result.depth_limit_reached = True
                 else:
                     next_level.append(link)
+        # Faceted URLs (?filter=...) can explode into hundreds of near-duplicates. Within a level,
+        # visit plain paths first so the page budget goes to distinct pages. (sort is stable)
+        next_level.sort(key=lambda u: "?" in u)
         level, depth = next_level, depth + 1
 
     result.duration_seconds = round(time.monotonic() - started, 2)

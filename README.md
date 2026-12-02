@@ -11,7 +11,7 @@ Enter a product website URL. The app crawls it, measures **five SEO metrics** an
 - Weighted overall score (20 / 25 / 15 / 20 / 20) in a separate scoring module.
 - LLM recommendations via Groq (modular provider). **Works without an API key**: everything except the recommendations still runs.
 - FastAPI JSON API + Streamlit dashboard + JSON export + JSON file history.
-- 126 automated tests, all offline (mocked HTTP and DNS).
+- 128 automated tests, all offline (mocked HTTP and DNS).
 
 ## Tech stack
 Python 3.11+, FastAPI, Pydantic v2, HTTPX, BeautifulSoup4, Streamlit, Groq (via plain HTTPX), pytest + pytest-asyncio. No LangChain/LangGraph, no database.

@@ -18,6 +18,9 @@ class LinkStatus:
     http_status: int | None = None
     error: str | None = None
     sources: list[str] = field(default_factory=list)
+    # False when WE chose not to check it (robots.txt / check limit). Different from a timeout,
+    # which is a real "could not verify" about the site.
+    checked: bool = True
 
 
 def _from_crawl_record(target: str, record: PageRecord, sources: list[str]) -> LinkStatus:
@@ -45,14 +48,15 @@ async def check_internal_links(client: httpx.AsyncClient, crawl: CrawlResult, se
     statuses: list[LinkStatus] = []
     pending: list[tuple[str, list[str]]] = []
 
-    for target, sources in crawl.link_sources.items():
+    # plain paths first, so the limited check budget is spent on distinct pages, not ?filter= variants
+    for target, sources in sorted(crawl.link_sources.items(), key=lambda kv: "?" in kv[0]):
         record = by_requested.get(target) or by_final.get(target)
         if record:
             statuses.append(_from_crawl_record(target, record, sources))
         elif not crawl.robots.allowed(target):
-            statuses.append(LinkStatus(target, "unverified", None, "Not checked: disallowed by robots.txt", sources))
+            statuses.append(LinkStatus(target, "unverified", None, "Not checked: disallowed by robots.txt", sources, checked=False))
         elif len(pending) >= settings.max_link_checks:
-            statuses.append(LinkStatus(target, "unverified", None, "Not checked: link-check limit reached", sources))
+            statuses.append(LinkStatus(target, "unverified", None, "Not checked: link-check limit reached", sources, checked=False))
         else:
             pending.append((target, sources))
 
