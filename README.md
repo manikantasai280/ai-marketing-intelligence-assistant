@@ -11,7 +11,7 @@ Enter a product website URL. The app crawls it, measures **five SEO metrics** an
 - Weighted overall score (20 / 25 / 15 / 20 / 20) in a separate scoring module.
 - LLM recommendations via Groq (modular provider). **Works without an API key**: everything except the recommendations still runs.
 - FastAPI JSON API + Streamlit dashboard + JSON export + JSON file history.
-- 128 automated tests, all offline (mocked HTTP and DNS).
+- 133 automated tests, all offline (mocked HTTP and DNS).
 
 ## Tech stack
 Python 3.11+, FastAPI, Pydantic v2, HTTPX, BeautifulSoup4, Streamlit, Groq (via plain HTTPX), pytest + pytest-asyncio. No LangChain/LangGraph, no database.
@@ -50,18 +50,51 @@ scripts/generate_results.py   runs a real audit and writes RESULTS.md
 ## Installation
 ```bash
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+```
+
+Activate the virtual environment, install dependencies, and copy the environment template:
+
+**Windows PowerShell**
+```powershell
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env               # Windows: copy .env.example .env
+Copy-Item .env.example .env
+```
+
+**macOS/Linux**
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
 ```
 Optional: put a free key from https://console.groq.com in `.env` as `GROQ_API_KEY=...`. Without it the dashboard shows "AI recommendations unavailable" and everything else works. **Never commit `.env`** (it is git-ignored).
 
 ## Run
-```bash
-# terminal 1: backend  (API docs at http://localhost:8000/docs)
-cd backend && uvicorn app.main:app --reload --port 8000
+Activate the virtual environment in **each** terminal before starting its service.
 
-# terminal 2: dashboard (http://localhost:8501)
+**Windows PowerShell — terminal 1, from the project root (backend):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+Set-Location backend
+uvicorn app.main:app --reload --port 8000
+```
+
+**Windows PowerShell — terminal 2, from the project root (dashboard):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+streamlit run frontend\app.py
+```
+
+**macOS/Linux — terminal 1 (backend):**
+```bash
+source .venv/bin/activate
+cd backend
+uvicorn app.main:app --reload --port 8000
+```
+
+**macOS/Linux — terminal 2, from the project root (dashboard):**
+```bash
+source .venv/bin/activate
 streamlit run frontend/app.py
 ```
 Generate `RESULTS.md` from a **real** audit (needs internet):
@@ -75,7 +108,7 @@ pytest            # from the project root; no internet or API key needed
 ```
 
 ## API
-`GET /health` -> `{"status": "ok", "llm_configured": false}`
+`GET /health` -> `{"status": "ok", "llm_configured": false}` when no Groq key is configured; `llm_configured` is `true` when a key is configured.
 
 `POST /api/audits` body `{"url": "https://example.com"}` (a bare `example.com` is accepted and becomes `https://example.com`).
 
@@ -105,9 +138,11 @@ Implemented and tested: http/https allowlist; credentials, `localhost` and `.loc
 ## Known limitations
 - Only server-rendered HTML is analyzed; JavaScript-rendered content/links are invisible (no browser automation).
 - Same hostname only (`example.com` and `www.example.com` are different; if the start URL redirects to another host, that host is audited). Subdomains are not crawled.
-- Python's robots parser does not support `*` / `$` wildcards in paths.
-- Link checks beyond crawled pages are capped at 100 per audit; the rest are reported as unverified.
+- A robots.txt 4xx response is treated as unavailable and allows crawling; a 5xx response or network failure is treated as unreachable and blocks crawling, following RFC 9309. Python's robots parser does not support `*` / `$` wildcards in paths.
+- Extra link checks beyond pages already crawled are capped by `MAX_LINK_CHECKS` (default: 100). `RESULTS.md` records an audit run with the non-default `MAX_LINK_CHECKS=300` override, which allowed 300 extra HTTP checks; set that environment variable to reproduce its check budget.
 - JSON-LD check is basic detection, not full Schema.org validation. AI readiness is a heuristic and does **not** predict AI citations. Product-term matching is English-only.
 - Score penalties and thresholds are judgement calls (documented in `docs/METRICS.md`).
 - The audit runs synchronously inside one request (up to ~4 minutes max); the dashboard shows a spinner, not real progress.
 - LLM text (e.g. numbers quoted in "evidence") cannot be fully verified; only URLs are checked against the evidence.
+#   a i - m a r k e t i n g - i n t e l l i g e n c e - a s s i s t a n t  
+ 
